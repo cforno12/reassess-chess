@@ -18,6 +18,7 @@ lib/
   core.js             Reassess namespace, utilities, and the three registries
   store.js            per-chapter progress in localStorage (done / first try / test answers)
   board.js            Board component: rendering, drag + tap input, arrows, marks, overlays
+  analysis.js         Stockfish wrapper (one Web Worker, started on first use) and helpers that put a line into words
   board.css           board styles only
   overlays.js         board overlays (e.g. "territory" for the Space lesson)
   engine.js           lesson engine: navigation, panel, feedback, test mode, "Try moves" sandbox
@@ -25,6 +26,7 @@ lib/
   shell.js            app wiring: part picker, URL hash routes, reset dialog, boot
   app.css             page layout and theme (light + dark)
   chess.js, pieces.js third-party: chess.js 0.10.3 (BSD-2) and cburnett piece SVGs (GPLv2+)
+  stockfish/          third-party: Stockfish 19 lite, single-threaded WASM build (GPLv3), see its README
 chapters/
   catalog.js          every part of the book; a part is playable once it has `src`
   part1.js            Part One content (data only)
@@ -32,6 +34,7 @@ tools/
   load.js             loads the libraries under Node
   validate.js         checks a chapter file: structure, FENs, every move legal
   walkthrough.js      Playwright run that solves every step through the real UI
+  engine-check.js     Playwright run of the Stockfish feedback on Part One positions
 ```
 
 Content never touches the engine. A chapter file is plain data: modules, then steps.
@@ -122,6 +125,29 @@ Reassess.registerChapter({
 - **line**: step through annotated moves. `lines: [{ name?, moves: ['Nf3|comment', ...] }]`; several lines become tabs.
 - **sort**: `bins: ['Static', 'Dynamic']`, `items: [['text', binIndex, 'why'], ...]`.
 - **results**: last step of a test module: score, links back to the lessons behind missed questions, retake.
+
+## Engine feedback
+
+Stockfish runs in the browser (`lib/analysis.js`, about 1.9 MB, downloaded the first time it's needed).
+Your written feedback always comes first; the engine only speaks where a chapter says nothing.
+
+- **move steps**: a legal move that isn't in `ok`, `alt` or `wrong` is compared with the main move (`ok[0]`).
+  If Stockfish rates it a real loss (10+ points of win probability: inaccuracy, mistake or blunder), its line is
+  played out on the board up to where the material settles, with what that costs ("you lose a queen for a pawn",
+  "allows mate in 2"). If it rates the move about as good, the learner is told it's a matter of plan, not tactics.
+  The lesson's answer is never named. In a test, the verdict is added under the revealed answer.
+- **Try moves**: every position gets an eval bar under the board, the best move as an arrow (red when it punishes
+  the move just played) and a verdict on that move. In the step's own position the best move stays hidden
+  until the step is solved.
+
+Engine and book can disagree on positional moves: Stockfish often rates the book's "wrong" plan within a few
+tenths of a pawn of the right one. That's why it never overrides a written explanation.
+If the engine can't load (no Web Worker or WebAssembly), everything works as before, without it.
+Check it with:
+
+```bash
+node tools/engine-check.js http://localhost:8765/
+```
 
 ## Adding a step type
 

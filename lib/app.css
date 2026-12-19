@@ -44,6 +44,9 @@ a{color:inherit}
 @media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)}.boardcol{position:static;max-width:560px;width:100%;margin:0 auto}}
 
 .btools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.evb{height:12px;margin-top:14px;border-radius:6px;background:#1e1a24;box-shadow:0 0 0 1.5px var(--line);overflow:hidden}
+.evb i{display:block;height:100%;width:50%;background:#f4f0fa;transition:width .35s}
+.evb+.btools{margin-top:10px}
 .turn{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-right:auto}
 .turn::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--plum);background:#fff}
 .turn.b::before{background:#1e1a24}
@@ -117,6 +120,11 @@ ol.imb{columns:2;column-gap:28px}
 .fb.shown{padding:12px 14px;background:var(--card);border-left:5px solid var(--mustard)}
 .fb p{margin:8px 0 0}
 .rep{display:inline-block;margin-top:6px;font-weight:600}
+.fb .sf{margin-top:10px;padding-top:10px;border-top:1.5px solid color-mix(in srgb,currentColor 18%,transparent);font-size:16px}
+.fb .sf:empty{display:none}
+.fb .sf p{margin:0 0 6px}
+.fb.info .sf{color:var(--ink)}
+.ev{display:inline-block;min-width:3.4em;padding:1px 7px;margin:0 4px;border-radius:5px;background:var(--plum);color:#fff;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
 .link{border:0;background:none;padding:4px 2px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
 
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px;padding-top:16px;border-top:1.5px solid var(--line)}
