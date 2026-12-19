@@ -10,6 +10,10 @@ No build step. Open `index.html` through any static server:
 python3 -m http.server 8765
 ```
 
+GitHub Pages serves the app too (`.github/workflows/pages.yml`): `main` at the site root, and every open
+pull request at `pr-preview/pr-<number>/`, with the link posted on the PR. Pages must be set once to
+deploy from the `gh-pages` branch (Settings → Pages).
+
 ## Layout
 
 ```
