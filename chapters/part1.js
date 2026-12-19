@@ -294,7 +294,7 @@ Reassess.registerChapter({
       body: '<p>In the game Black took on e5, and after 8.Qxd8+ recaptured with 8…Nxd8? (8…Kxd8 was a better try).</p>',
       q: 'White to move. Find all three moves to checkmate.',
       seq: [
-        { ok: ['Nb5'], reply: 'Kd7', say: 'Threatening Nc7+, forking king and rook. 9…Rb8 would still fight; 9…Kd7?? loses at once.',
+        { ok: ['Nb5'], reply: 'Kd7??', say: 'Threatening Nc7+, forking king and rook. 9…Rb8 would still fight; 9…Kd7?? loses at once.',
           hints: ['Which square would fork Black’s king and a8-rook?', 'The c3-knight can reach c7 via b5.'] },
         { ok: ['Nxe5+'], reply: 'Ke8', say: 'Another knight joins with check.',
           hints: ['Use your other knight.', 'Capture with check.'] },

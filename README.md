@@ -32,7 +32,8 @@ chapters/
   part1.js            Part One content (data only)
 tools/
   load.js             loads the libraries under Node
-  validate.js         checks a chapter file: structure, FENs, every move legal
+  validate.js         checks a chapter file: structure, FENs, every move legal; --engine adds Stockfish's view
+  stockfish.js        runs the vendored Stockfish under Node for validate.js
   walkthrough.js      Playwright run that solves every step through the real UI
   engine-check.js     Playwright run of the Stockfish feedback on Part One positions
 ```
@@ -67,6 +68,23 @@ Progress is stored per chapter under `reassess-<chapterId>-v1`, so parts never o
    ```
 
 The validator replays every move with chess.js, so a typo in a FEN or SAN fails here and not in front of a learner.
+
+Before publishing a part, also ask Stockfish (depth 16, about 80 s for Part One; `--depth=18` looks deeper at twice the time,
+while below 16 it misjudges some book positions and raises warnings that aren't real):
+
+```bash
+node tools/validate.js --engine chapters/part2.js
+```
+
+It never fails the run; it prints what to look at:
+
+- `!` warnings: a main move, accepted answer or `alt` that Stockfish rates an inaccuracy or worse (often a typo in
+  the FEN or the move), a `wrong` move it rates higher than the main move, and a move in a `wrong` refutation `line`
+  or a `reply` that it rates a mistake or worse. A reply or refutation move that is a mistake on purpose, such as a
+  game's blunder the learner then punishes, is written with its annotation (`reply: 'Kd7??'`) and isn't checked.
+- `·` notes: a `wrong` move Stockfish rates about as good as the main move. That's normal for a positional point,
+  but the page's own engine will then tell a learner who plays a similar move that it's "close to the lesson's move",
+  so the written explanation has to carry the argument.
 
 ## Chapter schema
 
@@ -117,7 +135,7 @@ Reassess.registerChapter({
     okfb: { Nd5: 'why it works' },
     alt: { Ne4: 'also good, but…' },      // acknowledged, then the main move is played
     wrong: { Bxd5: { fb: 'why not', line: ['Bxd5', 'exd5', ...] } },  // refutation is played out
-    reply: 'Kh8',                         // opponent's answer before the next entry
+    reply: 'Kh8',                         // opponent's answer before the next entry ('Kh8??' marks a blunder on purpose)
     say: 'text after the move',
     hints: ['first nudge', 'second nudge']  // the last hint highlights the piece
   }]
@@ -143,7 +161,8 @@ Your written feedback always comes first; the engine only speaks where a chapter
 Engine and book can disagree on positional moves: Stockfish often rates the book's "wrong" plan within a few
 tenths of a pawn of the right one. That's why it never overrides a written explanation.
 If the engine can't load (no Web Worker or WebAssembly), everything works as before, without it.
-Check it with:
+To see where Stockfish disagrees with a chapter before learners do, run `node tools/validate.js --engine` (above).
+Check the page's engine feedback with:
 
 ```bash
 node tools/engine-check.js http://localhost:8765/
