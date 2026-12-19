@@ -227,22 +227,48 @@ Reassess.registerChapter({
   /* ───────────── 5 KEY FILE ───────────── */
   { id: 'open-file', title: 'Control of a key file', short: 'Files', n: 5, pages: 'p. 8', steps: [
     { t: 'square', fen: D.d7, title: 'Roads for rooks',
-      q: 'Click any square on the only open file.',
-      ok: ['e1','e2','e3','e4','e5','e6','e7','e8'],
-      nudge: 'An open file has no pawns of either color on it.',
-      after: { arrows: [['e2','e8','g']],
-        text: 'White has doubled rooks on the e-file, plus more space and a light-squared bishop that dominates the h1–a8 diagonal. But lots of material is gone and the bishops are of opposite colors, so Black hopes to hold, starting with …Rde8 to swap rooks.' } },
+      body: '<p>White’s rooks are doubled on the e-file, the only open file. White also has more space and a bishop that rules the long h1–a8 diagonal. But a lot of material is gone and the bishops are of opposite colors, so Black hopes to hold by trading rooks.</p>',
+      q: 'Click the square Black needs to contest the e-file.',
+      ok: ['e8'],
+      near: {
+        d8: 'That’s one of the rooks that wants to fight for the file. Where would it go?',
+        f8: 'That’s one of the rooks that wants to fight for the file. Where would it go?',
+        e7: 'Black’s bishop guards e7, which is why White can’t just invade there. But no Black rook can reach e7 in one move.',
+        ...Object.fromEntries(['e3','e4','e5','e6'].map(s => [s, 'No Black rook can get there in one move, and White’s rooks would take it if one did. Look closer to Black’s rooks.'])),
+        e2: 'That’s White’s end of the file. Where can Black step onto it?',
+        e1: 'That’s White’s end of the file. Where can Black step onto it?' },
+      nudge: 'Black needs a square on the e-file that a rook can reach in one move, where it’s protected.',
+      after: { arrows: [['d8','e8','r'],['f8','e8','r']], marks: { e8: 'y' },
+        text: 'Either Black rook can go to e8. After …Rde8 the rooks stand face to face and start coming off, and White’s advantage goes with them.' } },
     { t: 'move', fen: D.d7, title: 'Lock the door',
       q: 'Black wants …Rde8 to contest the file. Find the move that claims the e-file for good.',
       seq: [
         { ok: ['Bc6'], reply: 'Qg4', say: 'The bishop guards e8, so no Black rook can ever challenge the file. The black queen now eyes d4 and h4.',
-          hints: ['Which square would a Black rook need to challenge the file?', 'Control e8 with a piece Black can’t easily trade.'] },
+          wrong: {
+            Re7: { fb: 'The seventh rank is the goal, but not while it’s guarded: Black’s f6-bishop covers e7. 1…Bxe7 leaves you a rook for a bishop at best.', line: ['Re7','Bxe7'] },
+            Re8: { fb: 'Both Black rooks guard e8. After 1…Rdxe8 2.Rxe8 Qxe8 you’ve lost a whole rook.', line: ['Re8','Rdxe8','Rxe8','Qxe8'] },
+            d5: { fb: 'It gains space, but it shuts your g2-bishop off the long diagonal, so it can’t get to c6 to guard e8. 1…Rde8 contests the file at once, and Stockfish rates the game level.', line: ['d5','Rde8'] } },
+          hints: ['Which White piece could control e8?', 'A light-squared piece on the long diagonal, where Black has no bishop to trade it off.'] },
         { ok: ['Re4'], say: 'This blocks the queen’s attack on d4 and hits the queen. Black has nothing active left.',
           hints: ['The d4-pawn is attacked along the 4th rank.', 'Put a rook in the way, with tempo.'] } ],
-      nudge: 'Ask what Black needs to contest the file, and take it away.' },
+      nudge: 'Black needs e8 to contest the file. Take it away.' },
+    { t: 'line', fen: D.d7, title: 'What the file is worth',
+      body: 'Compare the two tabs: White keeps the file, or lets Black contest it. The evaluations are Stockfish’s, not the book’s.',
+      lines: [
+        { name: '1.Bc6!', moves: [
+          'Bc6|e8 is White’s for good: no Black rook can step onto the file, and Black has no light-squared bishop to challenge this one.',
+          'Qg4|Black looks for play against d4 and h4.',
+          'Re4|Blocked, with tempo. White still owns the file and Black has nothing to do. <b>Stockfish: about +3.5 for White.</b>' ] },
+        { name: '1.d5?', moves: [
+          'd5?|More space, but the pawn shuts the g2-bishop off the long diagonal, so it can’t get to c6 to guard e8.',
+          'Rde8|Black contests the file at once.',
+          'Rxe8|White could keep the rooks on for now, but he can no longer keep Black off the file.',
+          'Rxe8',
+          'Rxe8+',
+          'Qxe8|All four rooks are gone, and White’s advantage went with them. <b>Stockfish: level.</b>' ] } ] },
     { t: 'read', fen: D.d7, pre: ['Bc6','Qg4','Re4'], arrows: [['c6','e8','g']], title: 'Two results vs. two results',
       body: `<p>After 1.Bc6! Black has no active plan and can only wait. White is playing for <b>a win or a draw</b>; Black is playing for <b>a draw or a loss</b>. Nobody wants to be Black here.</p>
-<p>An open file is a road into the enemy camp. Own it, and take away every square your opponent could use to contest it. Part Three of the book covers rooks and files.</p>` }
+<p>An open file is a road into the enemy camp. When you own one, don’t just sit on it: find the square your opponent needs to contest it (here e8) and take that square away. Rushing in doesn’t work while the entry squares are guarded, as 1.Re7? Bxe7 shows. Part Three of the book covers rooks and files.</p>` }
   ]},
 
   /* ───────────── 6 HOLE ───────────── */
