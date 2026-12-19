@@ -42,8 +42,12 @@ let fails = 0; const check = (ok, what, extra = '') => { console.log(`${ok ? '�
   check(!/\bc4\b/.test(words), 'lesson verdict does not name the answer (c4)');
   check(/Qxd5 Nxd5,/.test(await fb()), 'line stops once the queen is lost');
   await sleep(900); await shot('1-blunder');
-  await pg.waitForFunction(() => document.querySelector('#fb').textContent.includes('Try again'), null, { timeout: 12000 }).catch(() => {});
-  check((await fb()).includes('Try again'), 'position resets after the refutation');
+  await pg.waitForSelector('#again', { timeout: 12000 }).catch(() => {});
+  await sleep(4000);   // well past the old automatic reset
+  check(/Stockfish: (blunder|mistake|inaccuracy)/.test(await fb()), 'explanation stays up after the line is played out');
+  check(await pieceAt(sq(fa, 'Qxd5')[0]) !== 'wQ' && !!(await pg.$('#again')), 'board waits on the refutation until “Reset position”');
+  await pg.click('#again'); await sleep(150);
+  check((await fb()).includes('Try again') && /Stockfish: (blunder|mistake|inaccuracy)/.test(await fb()), 'reset keeps the explanation and adds “Try again”');
   check(await pieceAt(sq(fa, 'Qxd5')[0]) === 'wQ', 'queen is back on its square after reset');
 
   for (const [san, re, label] of [['h3', /no tactical problem|at least as highly|keeps a winning/, 'h3 rated about equal'], ['Re1', /at least as highly|no tactical problem/, 'Re1 rated as good as the book move']]) {
