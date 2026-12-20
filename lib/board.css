@@ -14,8 +14,11 @@
 .rb-sq>.mk-b{box-shadow:inset 0 0 0 4px var(--ab,#3a5bd9)}
 .rb-sq>.fl-ok{box-shadow:inset 0 0 0 6px var(--ag,#2e9b5a)}
 .rb-sq>.fl-no{box-shadow:inset 0 0 0 6px var(--ar,#d23b26)}
-.rb-sq>.dot::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(43,33,64,.38)}
-.rb-sq>.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:inset 0 0 0 5px rgba(43,33,64,.38)}
+/* where the selected piece can go: a dot on an empty square, shaded corners round a piece it can take.
+   Prefixed rb- because app.css already has an unscoped .dot (the lesson step dots). */
+.rb-sq>.rb-to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:rgba(43,33,64,.3)}
+.rb-sq>.rb-take::after{content:"";position:absolute;inset:0;background:radial-gradient(transparent 79%,rgba(43,33,64,.3) 80%)}
+@media (hover:hover){.rb.live .rb-sq>.rb-to:hover,.rb.live .rb-sq>.rb-take:hover{background-image:linear-gradient(rgba(43,33,64,.2),rgba(43,33,64,.2))}}
 .rb .pc{position:absolute;inset:0;background:center/90% no-repeat;pointer-events:none;z-index:1}
 .rb.live .rb-sq>div{cursor:pointer}
 .rb.pick .rb-sq>div{cursor:crosshair}
