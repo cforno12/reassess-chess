@@ -15,9 +15,9 @@
      sandbox: false          hide "Try moves" (results)
      cancel(st, E)           stop an animation in flight (called before the sandbox opens)
 
-   Moves and squares written in the panel's text are wrapped by lib/movetext.js (E.link; E.say does it for
-   feedback): hovering one (tapping, on a touch screen) shows it on the board (Board.preview) until the pointer
-   leaves. E.S.ctx holds the step's known positions and E.S.at the position its text talks about.
+   Moves, squares and routes written in the panel's text are wrapped by lib/movetext.js (E.link; E.say does it
+   for feedback): hovering one (tapping, on a touch screen) shows it on the board (Board.preview) until the
+   pointer leaves. A square of a route shows the route's arrows too. E.S.ctx holds the step's known positions and E.S.at the position its text talks about.
 
    In the sandbox Stockfish (lib/analysis.js) evaluates every position: an eval bar under the board,
    the best move as an arrow, and a verdict on the move just played. The best move in the step's own
@@ -34,7 +34,7 @@
         onMove: (from, to) => this._userMove(from, to),
         onSquare: sq => { const T = this.type; if (T.onSquare && !this.S.solved) T.onSquare(sq, this.st, this); },
         onChange: () => this._status(),
-        onUnpreview: () => { const el = this.peekEl; this.peekEl = null; if (el) el.classList.remove('pk'); }
+        onUnpreview: () => this._unmark()
       });
       this.peekEl = null;
       this._wireChrome(); this._wireHover();
@@ -168,9 +168,9 @@ ${st.q ? `<p class="q">${this.link(st.q)}</p>` : ''}${T.html ? T.html(st, this) 
       if (this.peekEl && !this.peekEl.isConnected) queueMicrotask(() => this._peekCheck());
     }
 
-    /* ── moves and squares in the text: hover one (or tap it, on a touch screen) to see it on the board ── */
+    /* ── moves, squares and routes in the text: hover one (or tap it, on a touch screen) to see it on the board ── */
     _wireHover() {
-      const P = this.ui.panel, hit = e => e.target.closest && e.target.closest('[data-uci],[data-spot]');
+      const P = this.ui.panel, hit = e => e.target.closest && e.target.closest('[data-uci],[data-spot],[data-route]');
       P.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = hit(e); if (el && el !== this.peekEl) this.peek(el); });
       P.addEventListener('pointerout', e => {
         if (e.pointerType === 'touch' || !this.peekEl) return;
@@ -187,15 +187,17 @@ ${st.q ? `<p class="q">${this.link(st.q)}</p>` : ''}${T.html ? T.html(st, this) 
     }
     peek(el) {
       if (!el.isConnected || (this.S && this.S.busy && !this.S.held)) return;    // never over a move being played out
-      const u = el.dataset.uci, spot = el.dataset.spot;
-      if (this.peekEl) this.peekEl.classList.remove('pk');
-      this.peekEl = el; el.classList.add('pk');
-      this.board.preview(spot ? { squares: [spot] } : { fen: el.dataset.fen, from: u.slice(0, 2), to: u.slice(2, 4) });
+      const u = el.dataset.uci, spot = el.dataset.spot, rt = el.closest('[data-route]');
+      this._unmark();
+      this.peekEl = el; this.peekRoute = rt; el.classList.add('pk'); if (rt) rt.classList.add('pk');
+      if (u) { this.board.preview({ fen: el.dataset.fen, from: u.slice(0, 2), to: u.slice(2, 4) }); return; }
+      const path = rt ? rt.dataset.route.split(' ') : [];
+      this.board.preview({ squares: spot ? [spot] : [], arrows: rt ? path.slice(1).map((s, i) => [path[i], s, 'y']) : undefined });
     }
-    unpeek() {
-      const el = this.peekEl; this.peekEl = null;
-      if (el) el.classList.remove('pk');
-      this.board.unpreview();
+    unpeek() { this._unmark(); this.board.unpreview(); }
+    _unmark() {
+      for (const el of [this.peekEl, this.peekRoute]) if (el) el.classList.remove('pk');
+      this.peekEl = this.peekRoute = null;
     }
     _peekCheck() { if (this.peekEl && !this.peekEl.isConnected) this.unpeek(); }
     drawTools() {

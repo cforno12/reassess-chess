@@ -10,10 +10,12 @@
                                    extra  positions of wrong-move refutations and of the other line tabs
    R.movetext.link(html, ctx, at)  html with every placed move wrapped in
                                    <span class="mvref" data-fen="position before the move" data-uci="e2e4">12.e5!</span>
-                                   and every square in <span class="sqref" data-spot="c6">c6</span>
+                                   every square in <span class="sqref" data-spot="c6">c6</span>, and every route
+                                   (its squares wrapped too) in <span class="rtref" data-route="c1 d3 f4 e6">…</span>
                                    at: FEN of the position the text talks about (squares need no position)
    R.movetext.scan(html, ctx, at)  every move-like token and where it was placed (null: nowhere, and why), for tools
    R.movetext.squares(html, ctx, at)   the squares html names, as link(html, ctx, at) wraps them
+   R.movetext.routes(html, ctx, at)    its routes: [{ text, squares }], the squares the arrows go through
    R.movetext.span(fen, mv, text)  the same markup for a move the code already knows (verbose chess.js move)
    R.movetext.lineHtml(fen, moves, { num })   a whole line of known moves, numbered unless num is false
    R.movetext.texts(st)            every authored text of a step with the position the page reads it in
@@ -35,6 +37,12 @@
    Squares: any a1–h8 standing on its own ("on c6", "c6.", "g7/h8"), or before a hyphen or an en dash ("the
    e6-knight", "a1–h8", "c4–c5"), and each square of a route ("Nd3–f4–e6", without the piece letter). A square
    inside a move is part of the move, linked or not ("2.b8=Q", "…g6" stay as they are).
+
+   Routes: squares joined by dashes, after a piece letter or not ("Nd3–f4–e6", "Rab1–b7", "c4–c5", "a1–h8"); hovering
+   one draws its path as arrows. The book writes a piece's route from where it stands ("Ra1–b1–b7") or from its
+   first stop ("Ng4–e5–d3–c5" for a knight on h2): when the piece isn't on the first square in `at`, the one piece
+   of that kind (and file, as in "Rab1") that can move there starts the route. If there are several, or none, the
+   arrows start at the first square written.
    Move numbers are read against the FEN's fullmove field, so a FEN's number has to follow the book's.
    Classic script: it also loads under Node for tools/validate.js. */
 (function (root) {
@@ -43,7 +51,9 @@
   const SAN = String.raw`(?:O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][1-8](?:=[QRBN])?)[+#]?[!?]*`;
   const TOK = new RegExp(String.raw`(?<![\w–-])(?:(\d+)(\.\.\.|…|\.)\s?|(…|\.\.\.))?(${SAN})(?![\w–-])`, 'g');
   // A square on its own, or the first square of a route with its piece letter in front (kept out of the link).
-  const SQ = /(?<![A-Za-z0-9])(?:[KQRBN](?=[a-h][1-8][–-][a-h][1-8]))?([a-h][1-8])(?![A-Za-z0-9])/g;
+  const SQ = /(?<![A-Za-z0-9])(?:[KQRBN][a-h]?(?=[a-h][1-8][–-][a-h][1-8]))?([a-h][1-8])(?![A-Za-z0-9])/g;
+  // A route: piece letter (and file) if any, then two or more squares joined by dashes.
+  const ROUTE = /(?<![A-Za-z0-9])(?:([KQRBN])([a-h])?)?([a-h][1-8](?:[–-][a-h][1-8])+)(?![A-Za-z0-9])/g;
   const SKIP = '\u0001';     // stands for markup the scanner must not read through: a button, a link already made
   const INLINE = /^<\/?(?:b|i|em|strong|span|small|sup|sub|a|u|mark)\b/i;
 
@@ -86,9 +96,10 @@
   function flatten(html) {
     let plain = '', last = 0; const map = [];
     const text = (a, b) => { plain += html.slice(a, b); for (let i = a; i < b; i++) map.push(i); };
-    for (const m of html.matchAll(/<span class="(?:mv|sq)ref"[^>]*>[^<]*<\/span>|<button\b[\s\S]*?<\/button>|<[^>]*>/g)) {
+    const re = /<span class="rtref"[^>]*>(?:[^<]+|<span class="sqref"[^>]*>[^<]*<\/span>)*<\/span>|<span class="(?:mv|sq)ref"[^>]*>[^<]*<\/span>|<button\b[\s\S]*?<\/button>|<[^>]*>/g;
+    for (const m of html.matchAll(re)) {
       text(last, m.index);
-      const t = m[0], fill = /^<(?:span class="(?:mv|sq)ref"|button)/.test(t) ? SKIP : INLINE.test(t) ? '' : ' ';
+      const t = m[0], fill = /^<(?:span class="(?:mv|sq|rt)ref"|button)/.test(t) ? SKIP : INLINE.test(t) ? '' : ' ';
       if (fill) { plain += fill; map.push(-1); }
       last = m.index + t.length;
     }
@@ -146,6 +157,29 @@
     return out;
   }
 
+  // The routes of plain text that don't touch one of its move tokens: [{ index, text, squares }].
+  function findRoutes(plain, moves, at) {
+    const out = [];
+    for (const m of plain.matchAll(ROUTE)) {
+      const [all, piece, file, path] = m, a = m.index, b = a + all.length;
+      if (moves.some(t => t.index < b && t.index + t.text.length > a)) continue;
+      const sq = path.split(/[–-]/), s0 = piece ? routeStart(piece, file, sq[0], at) : null;
+      out.push({ index: a, text: all, squares: s0 ? [s0, ...sq] : sq });
+    }
+    return out;
+  }
+  // Where a piece's route starts if its first square is a stop, not where it stands: the one square from which a
+  // piece of that kind (on that file) can move to `first` in `at`, for either side. null: as written.
+  function routeStart(piece, file, first, at) {
+    if (!at) return null;
+    const type = piece.toLowerCase(), here = new Chess(at).get(first);
+    if (here && here.type === type) return null;
+    const from = new Set();
+    for (const f of [at, pass(at)]) if (f) for (const m of new Chess(f).moves({ verbose: true }))
+      if (m.to === first && m.piece === type && (!file || m.from[0] === file)) from.add(m.from);
+    return from.size === 1 ? [...from][0] : null;
+  }
+
   /* ── markup ── */
   const open = (fen, mv) => `<span class="mvref" data-fen="${esc(fen)}" data-uci="${uci(mv)}">`;
   const span = (fen, mv, text) => open(fen, mv) + esc(text == null ? mv.san : text) + '</span>';
@@ -156,20 +190,28 @@
     const { plain, map } = flatten(html), moves = resolve(plain, ctx, at), wraps = [];
     for (const t of moves) if (t.r) wraps.push({ i: t.index, n: t.text.length, open: open(t.r.fen0, t.r.mv) });
     for (const s of findSquares(plain, moves)) wraps.push({ i: s.index, n: 2, open: `<span class="sqref" data-spot="${s.text}">` });
-    wraps.sort((x, y) => x.i - y.i);
-    let out = '', last = 0;
+    for (const r of findRoutes(plain, moves, at)) wraps.push({ i: r.index, n: r.text.length, open: `<span class="rtref" data-route="${r.squares.join(' ')}">` });
+    // Moves and squares never overlap; a route holds its squares. Opening and closing tags go in at their places:
+    // at the same place, closes first, then the outer of two opens (a route before its first square).
+    const tags = [];
     for (const w of wraps) {
       const a = map[w.i], b = map[w.i + w.n - 1];
-      if (a < last || b - a !== w.n - 1) continue;                    // it straddles markup: leave it
-      out += html.slice(last, a) + w.open + html.slice(a, b + 1) + '</span>';
-      last = b + 1;
+      if (a < 0 || b - a !== w.n - 1) continue;                       // it straddles markup: leave it
+      tags.push({ at: a, open: 1, n: w.n, s: w.open }, { at: b + 1, open: 0, n: w.n, s: '</span>' });
     }
+    tags.sort((x, y) => x.at - y.at || x.open - y.open || (x.open ? y.n - x.n : x.n - y.n));
+    let out = '', last = 0;
+    for (const t of tags) { out += html.slice(last, t.at) + t.s; last = t.at; }
     return out + html.slice(last);
   }
 
   function squares(html, ctx, at) {
     const { plain } = flatten(String(html || ''));
     return findSquares(plain, resolve(plain, ctx, at)).map(s => s.text);
+  }
+  function routes(html, ctx, at) {
+    const { plain } = flatten(String(html || ''));
+    return findRoutes(plain, resolve(plain, ctx, at), at).map(r => ({ text: r.text, squares: r.squares }));
   }
 
   function scan(html, ctx, at) {
@@ -220,5 +262,5 @@
     return out;
   }
 
-  R.movetext = { context, link, scan, squares, span, lineHtml, texts };
+  R.movetext = { context, link, scan, squares, routes, span, lineHtml, texts };
 })(typeof window !== 'undefined' ? window : globalThis);

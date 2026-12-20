@@ -5,9 +5,9 @@
    b.setPosition(fen, preMoves, { arrows, marks });   arrows: [[from,to,'g'|'r'|'b'|'y']], marks: {sq:'g'|'r'|'b'|'y'}
    b.mode = 'view' | 'move' | 'square' | 'free';  b.overlay = 'territory' | null;  b.orient = 'w' | 'b'
    b.play(san) / b.undo() / b.flip() / b.flash(sq, 'ok'|'no') / b.draw()
-   b.preview({ fen, from, to }) / b.preview({ squares }) / b.unpreview()   show a move (an arrow, both squares
-     tinted) in a position, or light up squares on the board as it is, for as long as the panel asks (a move or a
-     square hovered in the text: lib/movetext.js). The real position, arrows and marks stay as they are underneath;
+   b.preview({ fen, from, to }) / b.preview({ squares, arrows }) / b.unpreview()   show a move (an arrow, both
+     squares tinted) in a position, or light up squares and draw arrows (a route) on the board as it is, for as long
+     as the panel asks (a move, square or route hovered in the text: lib/movetext.js). The real position, arrows and marks stay as they are underneath;
      a tap on the board during a preview only ends the preview. handlers.onUnpreview() is called when it ends. */
 (function () {
   const R = window.Reassess, { FILES, clean } = R.util;
@@ -40,9 +40,9 @@
     // The game being drawn: the preview's while it shows another position. A preview with the real pieces (a move
     // for the side not to move, "Black intends …Rde8") just draws its arrow on the real position.
     get shown() { return this.peek && !this.peek.same ? this.peek.game : this.game; }
-    preview({ fen, from, to, squares }) {
+    preview({ fen, from, to, squares, arrows }) {
       const game = fen ? new Chess(fen) : this.game;
-      this.peek = { game, from, to, squares: squares || [], same: game.fen().split(' ')[0] === this.game.fen().split(' ')[0] };
+      this.peek = { game, from, to, squares: squares || [], arrows, same: game.fen().split(' ')[0] === this.game.fen().split(' ')[0] };
       this.draw();
     }
     unpreview() {
@@ -80,7 +80,7 @@
       this.overlayInfo = ov;
       const tint = ov ? ov.tint : {};
       // A move preview shows the move's two squares instead of the last move, and its arrow instead of the lesson's;
-      // a square preview lights its squares over everything else. Both drop the selection and the flash, and the
+      // a square preview lights its squares over everything else, and a route's arrows replace the lesson's. Both drop the selection and the flash, and the
       // lesson's marks stay only on the real position.
       const mv = pk && pk.from, spots = pk ? pk.squares : [];
       const legal = this.sel && !pk ? this.legalFrom(this.sel).map(m => m.to) : [];
@@ -102,7 +102,7 @@
       }
       this.el.querySelector('.rb-f').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(c => `<span>${this.name(7, c)[0]}</span>`).join('');
       this.el.querySelector('.rb-r').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(r => `<span>${this.name(r, 0)[1]}</span>`).join('');
-      this._arrows(mv ? [[pk.from, pk.to, 'y']] : this.arrows);
+      this._arrows(mv ? [[pk.from, pk.to, 'y']] : pk && pk.arrows ? pk.arrows : this.arrows);
       this.el.classList.toggle('peek', !!pk && !pk.same);
       this.el.classList.toggle('live', !pk && (this.mode === 'move' || this.mode === 'free'));
       this.el.classList.toggle('pick', this.mode === 'square');
