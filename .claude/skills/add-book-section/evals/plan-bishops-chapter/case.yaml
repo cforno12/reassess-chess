@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: plan-bishops-chapter
+expected_outcome: |
+  The run locates "Bishops / Speed Demons of the Diagonals" (book pp. 54-76, PDF pp. 68-90 of the uploaded
+  4th-edition PDF), its Tests 10-16 (Diagrams 66-72) and their answers (from book p. 443), reads all of it, and
+  writes docs/part2-bishops-plan.md in the shape of docs/part2-knights-plan.md: scope, what the chapter teaches
+  (Active / Useful / Tall-Pawn bishops, curing a Tall-Pawn, opposite-colored bishops) with the book's key moves as
+  printed, an inventory of Diagrams 48-72 with replayed FENs for the diagrams that come with game scores, lessons
+  and a test built from the book's tests, and decisions with recommendations. It commits the plan and then stops
+  for the user's go-ahead without writing any chapter content. The book PDF needs to be uploaded to the session;
+  nothing from it (text, images) goes into the repository.
