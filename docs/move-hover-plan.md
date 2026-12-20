@@ -13,6 +13,9 @@ the step types, `tools/validate.js` (`--moves`) and `tools/hover-check.js`. Wher
 - **`lineHtml` and `span` live in `lib/movetext.js`**, not `R.sf.util`: the sandbox's own move list uses them too.
 - The hovered move's class is `pk`, not `on`, because the line step's move list already uses `on` for the current
   move.
+- **Squares too**, added after the first review: a square named on its own ("on c6", "the e6-knight", "a1–h8",
+  each square of "Nd3–f4–e6") is wrapped as `<span class="sqref" data-spot="c6">` and lights up on the board as it is
+  (`Board.preview({ squares })`): 484 squares in Parts One and Two.
 
 ## 1. Goal
 

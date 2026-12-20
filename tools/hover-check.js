@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-/* Browser check of the moves in the text (lib/movetext.js): hovering a move draws it on the board (an arrow, both
-   squares tinted) in the position it's played in, with the "Preview" cue when that isn't the real position, and the
-   real position comes back when the pointer leaves. Covers lesson text in every step of a part, a held
+/* Browser check of the moves and squares in the text (lib/movetext.js): hovering a move draws it on the board (an
+   arrow, both squares tinted) in the position it's played in, with the "Preview" cue when that isn't the real
+   position, and the real position comes back when the pointer leaves. Hovering a square lights it up on the board
+   as it is. Covers lesson text in every step of a part, a held
    refutation, the "Try moves" sandbox, a line step's move list and comments, and taps on a touch screen.
    Needs Playwright and a static server, as for walkthrough.js:
      python3 -m http.server 8765
@@ -26,7 +27,8 @@ const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
     const sq = {}, last = [];
     for (const d of document.querySelectorAll('#board [data-sq]')) { sq[d.dataset.sq] = d.dataset.pc || ''; if (d.classList.contains('last')) last.push(d.dataset.sq); }
     const rb = document.querySelector('#board');
-    return { sq, last: last.sort(), arrows: rb.querySelectorAll('.rb-ar line').length, peek: rb.classList.contains('peek'), turn: document.querySelector('#turn').textContent };
+    const spot = [...document.querySelectorAll('#board .spot')].map(d => d.dataset.sq);
+    return { sq, last: last.sort(), spot, arrows: rb.querySelectorAll('.rb-ar line').length, peek: rb.classList.contains('peek'), turn: document.querySelector('#turn').textContent };
   });
   const away = () => pg.mouse.move(5, 890);
   const open = async (part, mid, i) => { await pg.goto(`${URL}#${part}-${mid}`); await pg.waitForSelector('#panel .dots'); if (i) await pg.click(`.dot[data-i="${i}"]`); await sleep(120); };
@@ -48,19 +50,43 @@ const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
     if (!quiet || !back) check(back, `${label}: leaving it puts the real position back`);
     return ok && back;
   };
+  // Hover one square element: it lights up, nothing else on the board changes, and leaving puts it out.
+  const hoverSquare = async (sel, label, { quiet } = {}) => {
+    const el = pg.locator(sel).first(), spot = await el.getAttribute('data-spot');
+    await away(); await sleep(30);
+    const before = await board();
+    await el.hover(); await sleep(60);
+    const b = await board();
+    const ok = b.spot.join() === spot && same(b.sq, before.sq) && !b.peek && b.arrows === before.arrows && b.last.join() === before.last.join() && b.turn === before.turn;
+    if (!quiet || !ok) check(ok, `${label}: hovering “${spot}” lights up ${spot} and changes nothing else`, ok ? '' : JSON.stringify({ spot: b.spot, peek: b.peek, arrows: [before.arrows, b.arrows] }));
+    await away(); await sleep(40);
+    const back = !(await board()).spot.length;
+    if (!quiet || !back) check(back, `${label}: leaving “${spot}” puts it out`);
+    return ok && back;
+  };
 
   await pg.goto(URL); await pg.evaluate(() => localStorage.clear());
 
-  /* 1. every step's own text (body, question, options, view text), both parts: the first move of each */
+  /* 1. every step's own text (body, question, options), both parts: the first move and the first square of each */
+  const OWN = s => `#panel .body ${s}, #panel .q ${s}, #panel .opts ${s}`;
   for (const { ch } of chapters([])) {
-    let tried = 0, good = 0;
+    let tried = 0, good = 0, sqTried = 0, sqGood = 0;
     for (const md of ch.modules) for (let i = 0; i < md.steps.length; i++) {
       await open(ch.id, md.id, i);
-      if (!await pg.locator('#panel .body .mvref, #panel .q .mvref, #panel .opts .mvref').count()) continue;
-      tried++; if (await hoverOne('#panel .body .mvref, #panel .q .mvref, #panel .opts .mvref', `${md.id}#${i + 1}`, { quiet: true })) good++;
+      if (await pg.locator(OWN('.mvref')).count()) { tried++; if (await hoverOne(OWN('.mvref'), `${md.id}#${i + 1}`, { quiet: true })) good++; }
+      if (await pg.locator(OWN('.sqref')).count()) { sqTried++; if (await hoverSquare(OWN('.sqref'), `${md.id}#${i + 1}`, { quiet: true })) sqGood++; }
     }
     check(tried > 0 && good === tried, `${ch.id}: the first move in the text of ${tried} steps previews correctly`, `${good}/${tried}`);
+    check(sqTried > 0 && sqGood === sqTried, `${ch.id}: the first square in the text of ${sqTried} steps lights up correctly`, `${sqGood}/${sqTried}`);
   }
+
+  /* 1b. the squares of one sentence: "If Black’s c-pawn stood on c6 he’d have no problems at all. It’s still on c7." */
+  await open('part1', 'material', 0);
+  await hoverSquare('#panel .body .sqref[data-spot="c6"]', 'Part One, material');
+  await hoverSquare('#panel .body .sqref[data-spot="c7"]', 'Part One, material');
+  await pg.locator('#panel .body .sqref[data-spot="c7"]').hover(); await sleep(60);
+  await shot('square');
+  await away();
 
   /* 2. a numbered move deep in a line: Anand–Ivanchuk (Part Two), the board first, then a held refutation */
   await open('part2', 'knight-tricks', 2);
@@ -142,6 +168,12 @@ const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
   await tp.tap(nh5); await sleep(40);
   await tp.tap('#panel h1'); await sleep(40);
   check(!(await tpeek()), 'touch: a tap elsewhere ends it');
+  const spots = () => tp.evaluate(() => [...document.querySelectorAll('#board .spot')].map(d => d.dataset.sq).join());
+  await tp.goto(`${URL}#part1-material`); await tp.waitForSelector('#panel .dots'); await sleep(100);
+  await tp.tap('#panel .body .sqref[data-spot="c6"]'); await sleep(40);
+  check(await spots() === 'c6', 'touch: a tap on “c6” lights up c6');
+  await tp.tap('#panel h1'); await sleep(40);
+  check(await spots() === '', 'touch: a tap elsewhere puts it out');
   await tc.close();
 
   check(!errs.length, 'no page errors', errs.join(' | '));

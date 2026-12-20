@@ -22,7 +22,7 @@ index.html            thin shell: header, lesson strip, board, panel; loads the 
 lib/
   core.js             Reassess namespace, utilities, and the three registries
   store.js            per-chapter progress in localStorage (done / first try / test answers)
-  movetext.js         finds the moves a lesson's text mentions and the position each is played in (hover → board)
+  movetext.js         finds the moves and squares a lesson's text mentions, and the position each move is played in
   board.js            Board component: rendering, drag + tap input, arrows, marks, overlays, previews
   analysis.js         Stockfish wrapper (one Web Worker, started on first use) and helpers that put a line into words
   board.css           board styles only
@@ -43,7 +43,7 @@ tools/
   stockfish.js        runs the vendored Stockfish under Node for validate.js
   walkthrough.js      Playwright run that solves every step through the real UI
   engine-check.js     Playwright run of the Stockfish feedback on Part One positions
-  hover-check.js      Playwright run of the moves in the text: hover (and tap) previews, and the board coming back
+  hover-check.js      Playwright run of the moves and squares in the text: hover (and tap) previews, the board coming back
 ```
 
 Content never touches the engine. A chapter file is plain data: modules, then steps.
@@ -76,8 +76,8 @@ Progress is stored per chapter under `reassess-<chapterId>-v1`, so parts never o
    ```
 
 The validator replays every move with chess.js, so a typo in a FEN or SAN fails here and not in front of a learner.
-It also lists the moves in the text it can't link to the board (see "Moves in the text" below); `--moves` lists every
-move it does link, with its squares, for a read-through:
+It also lists the moves in the text it can't link to the board (see "Moves and squares in the text" below); `--moves`
+lists every move it does link, with its squares, for a read-through:
 
 ```bash
 node tools/validate.js --moves chapters/part3.js
@@ -221,12 +221,19 @@ Reassess.defineOverlay('name', game => ({ tint: { e4: 'w', d5: 'b' }, summary: '
 
 `game` is a chess.js instance for the current position. A step uses it with `views: [{ label, overlay: 'name' }]`.
 
-## Moves in the text
+## Moves and squares in the text
 
 Every move written in a lesson (body, question, options, view text, feedback, hints, line comments, `after`, and
 Stockfish's lines) can be hovered, or tapped on a touch screen: the board draws it as an arrow with its two squares
 tinted. If the move is played in another position (later in a line, a variation, a refutation), the board shows
-that position, framed and tagged "Preview", until the pointer leaves. Nothing in the chapter files marks the moves:
+that position, framed and tagged "Preview", until the pointer leaves.
+
+Every square written on its own ("If Black's c-pawn stood on c6… It's still on c7") lights up the same way, on the
+board as it is: "on c6", "the e6-knight", "g7/h8", both ends of "a1–h8" and "c4–c5", and each square of a route
+("Nd3–f4–e6"). A square inside a move belongs to the move. Moves are underlined in the brand color, squares more
+lightly in lilac.
+
+Nothing in the chapter files marks the moves or squares:
 `lib/movetext.js` reads the text as written and places each move in the step's known positions (`fen`, `pre`, a move
 step's main line and refutations, a line step's tabs). To make sure a move links:
 
