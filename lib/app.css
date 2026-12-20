@@ -73,6 +73,9 @@ h2{font-size:21px;line-height:1.25;margin:18px 0 8px}
 .body ul,.body ol{margin:0 0 12px;padding-left:22px}
 .body li{margin:3px 0}
 .how{background:var(--card);border-radius:8px;padding:12px 14px;font-size:16px}
+/* the book's RULE and PHILOSOPHY boxes (paraphrased) */
+.rule{border-left:4px solid var(--brand);background:var(--card);border-radius:0 8px 8px 0;padding:10px 14px}
+.rule>b:first-child{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:light-dark(#b23a24,#ff8f75)}
 ol.imb{columns:2;column-gap:28px}
 @media (max-width:480px){ol.imb{columns:1}}
 .q{font-weight:700;font-size:18px;margin:16px 0 10px}

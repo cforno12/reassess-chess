@@ -3,7 +3,7 @@
    then run `node tools/validate.js chapters/partN.js`. */
 Reassess.setCatalog([
   { id: 'part1', label: 'Part One',   title: 'The Concept of Imbalances', src: 'chapters/part1.js' },
-  { id: 'part2', label: 'Part Two',   title: 'Minor Pieces' },
+  { id: 'part2', label: 'Part Two',   title: 'Minor Pieces', src: 'chapters/part2.js' },
   { id: 'part3', label: 'Part Three', title: 'Rooks' },
   { id: 'part4', label: 'Part Four',  title: 'Psychological Meanderings' },
   { id: 'part5', label: 'Part Five',  title: 'Target Consciousness' },
