@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Browser walkthrough: opens the app, answers every step of a part through the real UI
    (taps, drags-as-taps, ticks, sorts, line stepping) and reports any step that didn't
-   register as solved, plus any page errors. Needs Playwright.
+   register as solved, any board with the wrong square colors, plus any page errors. Needs Playwright.
      python3 -m http.server 8765        (from the project root, in another terminal)
      node tools/walkthrough.js http://localhost:8765/ part1 [screenshots-dir]            */
 const { chromium } = require('playwright');
@@ -24,6 +24,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const st = md.steps[s], at = `${md.id}#${s + 1}`;
     const h1 = await pg.textContent('#panel h1');
     if (h1.trim() !== md.title) problems.push(`${at}: expected “${md.title}”, page shows “${h1}”`);
+    // Square colors: a1 is dark and h1 light, whichever way the board faces.
+    const a1 = await pg.getAttribute('[data-sq="a1"]', 'class'), sqH1 = await pg.getAttribute('[data-sq="h1"]', 'class');
+    if (!/\bdk\b/.test(a1) || !/\blt\b/.test(sqH1)) problems.push(`${at}: square colors are wrong (a1 “${a1}”, h1 “${sqH1}”)`);
     if (st.t === 'choice') {
       if (st.multi) { for (let i = 0; i < st.opts.length; i++) if (st.opts[i].ok) await pg.click(`[data-o="${i}"]`); await pg.click('#check'); }
       else await pg.click(`[data-o="${st.opts.findIndex(o => o.ok)}"]`);

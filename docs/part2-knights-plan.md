@@ -6,6 +6,12 @@ Plan for the first chapter of Part Two ("Minor Pieces") of *How to Reassess Your
 **Status: built** as `chapters/part2.js` (six lessons and the Knights test). All 28 positions are verified;
 the FENs live in that file.
 
+Reworked later: the step-back lesson. Until then the board drew a1 light and h1 dark, so its "light-squared bishop"
+made no sense on screen. The colors are fixed in `lib/board.js`, and the walkthrough now checks them. The lesson
+gained a step that asks which White piece can't reach the dark-square targets. It also got board-checkable wrong
+options (g6, e7 in place of a6, which the book later calls weak) and the book's notes on 17.Qe3 and the material
+after 23.a5.
+
 ## 1. Scope
 
 | | Book pages | PDF pages* | Diagrams |
@@ -215,6 +221,8 @@ lessons).
 
 **6. `step-back` · The step-back boogie** (pp. 48–51; Diagram 38)
 - choice (multi): Diagram 38, White's targets (b6, c5, e5).
+- square: which White piece can never attack the targets? (the light-squared e2-bishop; the targets are dark).
+  Carries the p. 48 knowledge/awareness/willpower paragraph.
 - square: the knight's dream square (c4); then the queen's (c3).
 - move: 16.Nb1!!
 - line: 16…Qf6 17.Qc3 Nd6 18.Nd2 e6 19.a5! (labelled as the book's improvement on the game's 19.Bf1).
