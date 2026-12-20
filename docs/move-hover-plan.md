@@ -1,6 +1,18 @@
 # Hover a move in the text, see it on the board: plan
 
-**Status: planned, not built.**
+**Status: built.** `lib/movetext.js`, `Board.preview` / `unpreview`, the hover controller in `lib/engine.js`,
+the step types, `tools/validate.js` (`--moves`) and `tools/hover-check.js`. Where the build differs from the plan:
+
+- **Two more rules**, after reading every placement: a bare `…` must be a Black move, and a `+` or `#` must be true.
+  Together they fixed "29…Nc7 followed by …Ne6" (it had picked White's knight) and "crushed by Nf6+" (Black's
+  e8-knight). A move that either side could play with nothing in the text to say whose ("Nisipeanu knew Bf4 was
+  ideal", where it had picked Black's bishop) is now left as plain text. That leaves **396 of 424** moves linked;
+  the four given up are those two, "If Qf6 were possible" and "intending Bxf8 and Qh6+".
+- **A preview with the real pieces** (a move for the side not to move, "Black intends …Rde8") just draws its arrow on
+  the real position: no "Preview" frame, and the turn line keeps the real side to move.
+- **`lineHtml` and `span` live in `lib/movetext.js`**, not `R.sf.util`: the sandbox's own move list uses them too.
+- The hovered move's class is `pk`, not `on`, because the line step's move list already uses `on` for the current
+  move.
 
 ## 1. Goal
 

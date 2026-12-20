@@ -22,7 +22,8 @@ index.html            thin shell: header, lesson strip, board, panel; loads the 
 lib/
   core.js             Reassess namespace, utilities, and the three registries
   store.js            per-chapter progress in localStorage (done / first try / test answers)
-  board.js            Board component: rendering, drag + tap input, arrows, marks, overlays
+  movetext.js         finds the moves a lesson's text mentions and the position each is played in (hover → board)
+  board.js            Board component: rendering, drag + tap input, arrows, marks, overlays, previews
   analysis.js         Stockfish wrapper (one Web Worker, started on first use) and helpers that put a line into words
   board.css           board styles only
   overlays.js         board overlays (e.g. "territory" for the Space lesson)
@@ -42,6 +43,7 @@ tools/
   stockfish.js        runs the vendored Stockfish under Node for validate.js
   walkthrough.js      Playwright run that solves every step through the real UI
   engine-check.js     Playwright run of the Stockfish feedback on Part One positions
+  hover-check.js      Playwright run of the moves in the text: hover (and tap) previews, and the board coming back
 ```
 
 Content never touches the engine. A chapter file is plain data: modules, then steps.
@@ -74,6 +76,16 @@ Progress is stored per chapter under `reassess-<chapterId>-v1`, so parts never o
    ```
 
 The validator replays every move with chess.js, so a typo in a FEN or SAN fails here and not in front of a learner.
+It also lists the moves in the text it can't link to the board (see "Moves in the text" below); `--moves` lists every
+move it does link, with its squares, for a read-through:
+
+```bash
+node tools/validate.js --moves chapters/part3.js
+```
+
+```bash
+node tools/hover-check.js http://localhost:8765/
+```
 
 Before publishing a part, also ask Stockfish (depth 16, about 80 s for Part One; `--depth=18` looks deeper at twice the time,
 while below 16 it misjudges some book positions and raises warnings that aren't real):
@@ -195,7 +207,9 @@ Reassess.defineStep('name', {
 });
 ```
 
-Engine helpers: `E.say(html, 'ok'|'no'|'info'|'shown')`, `E.miss()` (counts a wrong try; in a test it records the miss),
+Engine helpers: `E.say(html, 'ok'|'no'|'info'|'shown', at?)`, `E.link(html, at?)` (both make the moves in `html`
+hoverable, read in position `at`, a FEN, by default `E.S.at`: the step's position unless the step type moves it on),
+`R.movetext.span(fen, move)` / `R.movetext.lineHtml(fen, moves)` for moves the code itself knows, `E.miss()` (counts a wrong try; in a test it records the miss),
 `E.solved(ok, html)`, `E.later(fn, ms)`, `E.board`, `E.S` (per-step state, reset on every render), `E.isTest`.
 Then teach `tools/validate.js` what a valid step of that type looks like.
 
@@ -206,6 +220,28 @@ Reassess.defineOverlay('name', game => ({ tint: { e4: 'w', d5: 'b' }, summary: '
 ```
 
 `game` is a chess.js instance for the current position. A step uses it with `views: [{ label, overlay: 'name' }]`.
+
+## Moves in the text
+
+Every move written in a lesson (body, question, options, view text, feedback, hints, line comments, `after`, and
+Stockfish's lines) can be hovered, or tapped on a touch screen: the board draws it as an arrow with its two squares
+tinted. If the move is played in another position (later in a line, a variation, a refutation), the board shows
+that position, framed and tagged "Preview", until the pointer leaves. Nothing in the chapter files marks the moves:
+`lib/movetext.js` reads the text as written and places each move in the step's known positions (`fen`, `pre`, a move
+step's main line and refutations, a line step's tabs). To make sure a move links:
+
+- Write it as the book does: `29.h7+`, `29…Nh5!`, `…Rde8`, `Nd3, Nf4 and Ne6`. A bare square ("the knight on f7",
+  "the e6-hole") is never read as a move, and neither is anything touching a hyphen or an en dash ("d4-bishop",
+  "a1–h8", the route "Ng4–e5–d3–c5").
+- A numbered move is placed by its number, so the FEN's fullmove number has to follow the book's numbering
+  (Diagram 21 is `… w - - 0 29` for "29.h7+").
+- A move without a number is read in the position the text is about: the step's position for its body and question,
+  the position being solved for hints and wrong moves, the position after the move for `okfb` and `say`.
+- A `+` or `#` has to be true, and a bare `…` means a Black move. A move that either side could play, with nothing to
+  say whose it is ("Nisipeanu knew Bf4 was ideal"), stays plain text rather than risk the wrong arrow; so does a move
+  that fits no position (one played before the diagram, a hypothetical, a typo).
+
+`node tools/validate.js` lists every move it leaves as plain text, with the reason.
 
 ## Notes on content
 
