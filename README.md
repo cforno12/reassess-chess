@@ -22,7 +22,7 @@ index.html            thin shell: header, lesson strip, board, panel; loads the 
 lib/
   core.js             Reassess namespace, utilities, and the three registries
   store.js            per-chapter progress in localStorage (done / first try / test answers)
-  movetext.js         finds the moves and squares a lesson's text mentions, and the position each move is played in
+  movetext.js         finds the moves, squares and routes a lesson's text mentions, and where each move is played
   board.js            Board component: rendering, drag + tap input, arrows, marks, overlays, previews
   analysis.js         Stockfish wrapper (one Web Worker, started on first use) and helpers that put a line into words
   board.css           board styles only
@@ -43,7 +43,7 @@ tools/
   stockfish.js        runs the vendored Stockfish under Node for validate.js
   walkthrough.js      Playwright run that solves every step through the real UI
   engine-check.js     Playwright run of the Stockfish feedback on Part One positions
-  hover-check.js      Playwright run of the moves and squares in the text: hover (and tap) previews, the board coming back
+  hover-check.js      Playwright run of the moves, squares and routes in the text: hover and tap previews, board restored
 ```
 
 Content never touches the engine. A chapter file is plain data: modules, then steps.
@@ -232,6 +232,12 @@ Every square written on its own ("If Black's c-pawn stood on c6… It's still on
 board as it is: "on c6", "the e6-knight", "g7/h8", both ends of "a1–h8" and "c4–c5", and each square of a route
 ("Nd3–f4–e6"). A square inside a move belongs to the move. Moves are underlined in the brand color, squares more
 lightly in lilac.
+
+A route (squares joined by dashes: "Nd3–f4–e6", "Rab1–b7", "c4–c5", "a1–h8") draws its whole path as arrows when
+any part of it is hovered, and the hovered square lights up as well. The book writes a piece's route either from
+where the piece stands ("Ra1–b1–b7") or from its first stop ("Ng4–e5–d3–c5" for a knight on h2). When the piece
+isn't on the first square, the arrows start from the one piece of that kind (and file, as in "Rab1") that can move
+there. If several could, or none, they start at the first square written. `--moves` lists every route with its path.
 
 Nothing in the chapter files marks the moves or squares:
 `lib/movetext.js` reads the text as written and places each move in the step's known positions (`fen`, `pre`, a move

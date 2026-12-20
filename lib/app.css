@@ -163,4 +163,7 @@ footer p{margin:0;max-width:760px}
 .mvref,.sqref{text-decoration:underline dotted 2px;text-decoration-color:color-mix(in srgb,var(--brand) 65%,transparent);text-underline-offset:3px;border-radius:3px;cursor:default;-webkit-tap-highlight-color:transparent}
 .sqref{text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,var(--dk) 80%,transparent)}
 .mvref.pk,.sqref.pk{background:color-mix(in srgb,var(--mustard) 45%,transparent);text-decoration-color:var(--brand)}
+/* a route ("Nd3–f4–e6"): hovering any of it draws its path; the whole route is tinted, its hovered square more */
+.rtref{border-radius:3px;cursor:default}
+.rtref.pk{background:color-mix(in srgb,var(--mustard) 22%,transparent)}
 .mlist button.pk:not(.on){background:color-mix(in srgb,var(--mustard) 45%,transparent)}

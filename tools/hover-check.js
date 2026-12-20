@@ -2,7 +2,7 @@
 /* Browser check of the moves and squares in the text (lib/movetext.js): hovering a move draws it on the board (an
    arrow, both squares tinted) in the position it's played in, with the "Preview" cue when that isn't the real
    position, and the real position comes back when the pointer leaves. Hovering a square lights it up on the board
-   as it is. Covers lesson text in every step of a part, a held
+   as it is; hovering a route ("Ra1–b1–b7") draws its path as arrows. Covers lesson text in every step of a part, a held
    refutation, the "Try moves" sandbox, a line step's move list and comments, and taps on a touch screen.
    Needs Playwright and a static server, as for walkthrough.js:
      python3 -m http.server 8765
@@ -51,13 +51,16 @@ const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
     return ok && back;
   };
   // Hover one square element: it lights up, nothing else on the board changes, and leaving puts it out.
+  // A square inside a route ("a1" of "a1–h8") also draws the route's arrows instead of the lesson's.
   const hoverSquare = async (sel, label, { quiet } = {}) => {
     const el = pg.locator(sel).first(), spot = await el.getAttribute('data-spot');
+    const route = await el.evaluate(e => { const r = e.closest('[data-route]'); return r ? r.dataset.route.split(' ').length - 1 : null; });
     await away(); await sleep(30);
     const before = await board();
     await el.hover(); await sleep(60);
     const b = await board();
-    const ok = b.spot.join() === spot && same(b.sq, before.sq) && !b.peek && b.arrows === before.arrows && b.last.join() === before.last.join() && b.turn === before.turn;
+    const ok = b.spot.join() === spot && same(b.sq, before.sq) && !b.peek && b.arrows === (route === null ? before.arrows : route)
+      && b.last.join() === before.last.join() && b.turn === before.turn;
     if (!quiet || !ok) check(ok, `${label}: hovering “${spot}” lights up ${spot} and changes nothing else`, ok ? '' : JSON.stringify({ spot: b.spot, peek: b.peek, arrows: [before.arrows, b.arrows] }));
     await away(); await sleep(40);
     const back = !(await board()).spot.length;
@@ -79,6 +82,35 @@ const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
     check(tried > 0 && good === tried, `${ch.id}: the first move in the text of ${tried} steps previews correctly`, `${good}/${tried}`);
     check(sqTried > 0 && sqGood === sqTried, `${ch.id}: the first square in the text of ${sqTried} steps lights up correctly`, `${sqGood}/${sqTried}`);
   }
+
+  // Hover a route (a square of it, or the piece letter at `pos`): its arrows replace the lesson's, the position stays.
+  const hoverRoute = async (sel, label, { square, pos } = {}) => {
+    const rt = pg.locator(sel).first(), path = (await rt.getAttribute('data-route')).split(' ');
+    await away(); await sleep(30);
+    const before = await board();
+    if (square) await rt.locator(`.sqref[data-spot="${square}"]`).hover(); else await rt.hover({ position: pos });
+    await sleep(60);
+    const b = await board();
+    const ok = b.arrows === path.length - 1 && b.spot.join() === (square || '') && same(b.sq, before.sq) && !b.peek
+      && (await rt.getAttribute('class')).includes('pk');
+    check(ok, `${label}: hovering ${square ? '“' + square + '” in' : 'the piece letter of'} “${(await rt.textContent()).trim()}” draws ${path.join('→')}${square ? ' and lights up ' + square : ''}`,
+      ok ? '' : JSON.stringify({ arrows: b.arrows, spot: b.spot, peek: b.peek }));
+    await away(); await sleep(40);
+    const after = await board();
+    check(after.arrows === before.arrows && !after.spot.length && !(await rt.getAttribute('class')).includes('pk'), `${label}: leaving it puts the lesson’s arrows back`);
+  };
+
+  /* 1a. routes: "Ra1–b1–b7" (view text; starts where the rook stands), "Rab1–b7" (the a1-rook, found by its file) */
+  await open('part1', 'minor-piece', 1);
+  check(await pg.locator('#vtext .rtref').first().getAttribute('data-route') === 'a1 b1 b7', '“Ra1–b1–b7” is a route a1→b1→b7');
+  await hoverRoute('#vtext .rtref', 'Part One, minor pieces', { square: 'b1' });
+  await hoverRoute('#vtext .rtref', 'Part One, minor pieces', { pos: { x: 3, y: 10 } });
+  await pg.locator('#vtext .rtref .sqref[data-spot="b1"]').hover(); await sleep(60);
+  await shot('route');
+  await away();
+  await open('part1', 'minor-piece', 4);
+  check(await pg.locator('#panel .body .rtref').first().getAttribute('data-route') === 'a1 b1 b7', '“Rab1–b7” starts from the a1-rook: a1→b1→b7');
+  await hoverRoute('#panel .body .rtref', 'Part One, minor pieces 5', { square: 'b7' });
 
   /* 1b. the squares of one sentence: "If Black’s c-pawn stood on c6 he’d have no problems at all. It’s still on c7." */
   await open('part1', 'material', 0);

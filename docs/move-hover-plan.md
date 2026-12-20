@@ -15,7 +15,11 @@ the step types, `tools/validate.js` (`--moves`) and `tools/hover-check.js`. Wher
   move.
 - **Squares too**, added after the first review: a square named on its own ("on c6", "the e6-knight", "a1–h8",
   each square of "Nd3–f4–e6") is wrapped as `<span class="sqref" data-spot="c6">` and lights up on the board as it is
-  (`Board.preview({ squares })`): 484 squares in Parts One and Two.
+  (`Board.preview({ squares })`): 485 squares in Parts One and Two.
+- **Routes**, added next: squares joined by dashes ("Nd3–f4–e6", "Rab1–b7", "c4–c5", "a1–h8") are wrapped as
+  `<span class="rtref" data-route="c1 d3 f4 e6">`, and hovering any part draws the path as arrows
+  (`Board.preview({ squares, arrows })`). When the named piece isn't on the first square, the one piece of that kind
+  that can move there starts the route (the c1-knight for "Nd3–f4–e6"). 38 routes in Parts One and Two.
 
 ## 1. Goal
 

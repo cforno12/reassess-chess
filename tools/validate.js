@@ -4,7 +4,8 @@
      node tools/validate.js chapters/part2.js  just one file
      node tools/validate.js --engine           also ask Stockfish about every move step (depth 16; Part One takes about 80 s)
      node tools/validate.js --engine --depth=18 chapters/part2.js   deeper, about twice as slow
-     node tools/validate.js --moves            also list every move the text mentions and where it's placed
+     node tools/validate.js --moves            also list every move the text mentions and where it's placed,
+                                               and every route with the squares its arrows go through
    Checks the structure, every FEN, and that every answer, alternative, refutation, reply and
    annotated line is legal from the position where it's played. Exit code 1 on any error.
 
@@ -98,11 +99,14 @@ for (const { file, ch } of chapters(args.filter(a => !a.startsWith('--')))) {
     } catch (e) { err(at, 'crashed: ' + e.message); }
   });
   // Moves in the text: where the page places each one (--moves lists them all), and the ones it can't place.
-  let linked = 0, plain = 0, squares = 0;
+  let linked = 0, plain = 0, squares = 0, routes = 0;
   for (const md of ch.modules || []) (md.steps || []).forEach((st, i) => {
     const at = `${md.id}#${i + 1}`;
     try {
-      for (const t of R.movetext.texts(st)) squares += R.movetext.squares(t.html, t.ctx, t.at).length;
+      for (const t of R.movetext.texts(st)) {
+        squares += R.movetext.squares(t.html, t.ctx, t.at).length;
+        for (const r of R.movetext.routes(t.html, t.ctx, t.at)) { routes++; if (MOVES) console.log(`  = ${at} ${t.where}: route ${r.text}  ${r.squares.join('→')}`); }
+      }
       for (const t of R.movetext.texts(st)) for (const x of R.movetext.scan(t.html, t.ctx, t.at)) {
         if (x.placed) { linked++; if (MOVES) console.log(`  = ${at} ${t.where}: ${x.text}  ${x.placed.uci.slice(0, 2)}–${x.placed.uci.slice(2, 4)}`); }
         else { plain++; console.log(`  · ${at} ${t.where}: “${x.text}” is not linked: ${x.why}`); }
@@ -110,7 +114,7 @@ for (const { file, ch } of chapters(args.filter(a => !a.startsWith('--')))) {
     } catch (e) { err(at, 'moves in the text: crashed: ' + e.message); }
   });
   unlinked += plain;
-  console.log(`  ${(ch.modules || []).length} modules, ${steps} steps checked; moves in the text: ${linked} linked, ${plain} not linked; ${squares} squares`);
+  console.log(`  ${(ch.modules || []).length} modules, ${steps} steps checked; moves in the text: ${linked} linked, ${plain} not linked; ${squares} squares, ${routes} routes`);
   if (ENGINE && jobs.length) {
     const t0 = Date.now(), sf = require('./stockfish').start();
     for (const job of jobs) {
