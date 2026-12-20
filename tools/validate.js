@@ -4,8 +4,15 @@
      node tools/validate.js chapters/part2.js  just one file
      node tools/validate.js --engine           also ask Stockfish about every move step (depth 16; Part One takes about 80 s)
      node tools/validate.js --engine --depth=18 chapters/part2.js   deeper, about twice as slow
+     node tools/validate.js --moves            also list every move the text mentions and where it's placed,
+                                               and every route with the squares its arrows go through
    Checks the structure, every FEN, and that every answer, alternative, refutation, reply and
    annotated line is legal from the position where it's played. Exit code 1 on any error.
+
+   Moves written in the text (lib/movetext.js) are placed in the step's positions as the page does it, so they
+   can be shown on the board when hovered. One that fits nowhere stays plain text and is listed here as a
+   "not linked" note: often a move played before the diagram, or a hypothetical, sometimes a typo. A move both
+   sides could play with nothing in the text to say whose (no move number, no …) is left out too.
 
    With --engine, Stockfish (the build the page runs, lib/stockfish/) looks at each move step's position:
      !  an accepted answer or alternative it rates an inaccuracy or worse (often a typo in the FEN or the move),
@@ -17,10 +24,10 @@
 const { R, chapters } = require('./load');
 const { norm, clean } = R.util;
 const SQ = /^[a-h][1-8]$/, ARROW = 'grby', MARK = 'grby';
-const args = process.argv.slice(2), ENGINE = args.includes('--engine');
+const args = process.argv.slice(2), ENGINE = args.includes('--engine'), MOVES = args.includes('--moves');
 const DEPTH = +(args.find(a => a.startsWith('--depth=')) || '').slice(8) || 16;
 
-let errors = 0, warnings = 0, notes = 0;
+let errors = 0, warnings = 0, notes = 0, unlinked = 0;
 async function main() {
 for (const { file, ch } of chapters(args.filter(a => !a.startsWith('--')))) {
   const err = (where, msg) => { errors++; console.log(`  ✗ ${where}: ${msg}`); };
@@ -91,7 +98,23 @@ for (const { file, ch } of chapters(args.filter(a => !a.startsWith('--')))) {
       }
     } catch (e) { err(at, 'crashed: ' + e.message); }
   });
-  console.log(`  ${(ch.modules || []).length} modules, ${steps} steps checked`);
+  // Moves in the text: where the page places each one (--moves lists them all), and the ones it can't place.
+  let linked = 0, plain = 0, squares = 0, routes = 0;
+  for (const md of ch.modules || []) (md.steps || []).forEach((st, i) => {
+    const at = `${md.id}#${i + 1}`;
+    try {
+      for (const t of R.movetext.texts(st)) {
+        squares += R.movetext.squares(t.html, t.ctx, t.at).length;
+        for (const r of R.movetext.routes(t.html, t.ctx, t.at)) { routes++; if (MOVES) console.log(`  = ${at} ${t.where}: route ${r.text}  ${r.squares.join('→')}`); }
+      }
+      for (const t of R.movetext.texts(st)) for (const x of R.movetext.scan(t.html, t.ctx, t.at)) {
+        if (x.placed) { linked++; if (MOVES) console.log(`  = ${at} ${t.where}: ${x.text}  ${x.placed.uci.slice(0, 2)}–${x.placed.uci.slice(2, 4)}`); }
+        else { plain++; console.log(`  · ${at} ${t.where}: “${x.text}” is not linked: ${x.why}`); }
+      }
+    } catch (e) { err(at, 'moves in the text: crashed: ' + e.message); }
+  });
+  unlinked += plain;
+  console.log(`  ${(ch.modules || []).length} modules, ${steps} steps checked; moves in the text: ${linked} linked, ${plain} not linked; ${squares} squares, ${routes} routes`);
   if (ENGINE && jobs.length) {
     const t0 = Date.now(), sf = require('./stockfish').start();
     for (const job of jobs) {
@@ -102,7 +125,7 @@ for (const { file, ch } of chapters(args.filter(a => !a.startsWith('--')))) {
     console.log(`  Stockfish: ${jobs.length} move position(s) at depth ${DEPTH} in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
 }
-const tail = `${warnings} warning(s)${ENGINE ? `, ${notes} engine note(s)` : ''}`;
+const tail = `${warnings} warning(s), ${unlinked} move(s) in the text not linked${ENGINE ? `, ${notes} engine note(s)` : ''}`;
 console.log(errors ? `\n${errors} error(s), ${tail}` : `\nAll good (${tail}).`);
 process.exit(errors ? 1 : 0);
 }

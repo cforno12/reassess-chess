@@ -157,3 +157,13 @@ footer p{margin:0;max-width:760px}
 #confirm .row{display:flex;gap:8px;justify-content:flex-end}
 #confirm button{min-height:44px;padding:0 16px;border-radius:8px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* a move or a square in the text (lib/movetext.js): hover it, or tap it on a touch screen, to see it on the board.
+   Moves are underlined in the brand color; squares, which are far more common, more lightly in lilac. */
+.mvref,.sqref{text-decoration:underline dotted 2px;text-decoration-color:color-mix(in srgb,var(--brand) 65%,transparent);text-underline-offset:3px;border-radius:3px;cursor:default;-webkit-tap-highlight-color:transparent}
+.sqref{text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,var(--dk) 80%,transparent)}
+.mvref.pk,.sqref.pk{background:color-mix(in srgb,var(--mustard) 45%,transparent);text-decoration-color:var(--brand)}
+/* a route ("Nd3–f4–e6"): hovering any of it draws its path; the whole route is tinted, its hovered square more */
+.rtref{border-radius:3px;cursor:default}
+.rtref.pk{background:color-mix(in srgb,var(--mustard) 22%,transparent)}
+.mlist button.pk:not(.on){background:color-mix(in srgb,var(--mustard) 45%,transparent)}
