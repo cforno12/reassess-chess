@@ -2,7 +2,8 @@
 
 An interactive study companion for Jeremy Silman's *How to Reassess Your Chess* (4th ed.).
 Each part of the book becomes a set of short lessons on a live board, followed by a chapter test.
-Part One ("The Concept of Imbalances") is built. Parts Two to Nine are listed in the picker as "coming soon".
+Part One ("The Concept of Imbalances") is built, and so is the Knights chapter of Part Two ("Minor Pieces").
+The rest of Part Two and Parts Three to Nine are listed in the picker as "coming soon".
 
 No build step. Open `index.html` through any static server:
 
@@ -34,6 +35,7 @@ lib/
 chapters/
   catalog.js          every part of the book; a part is playable once it has `src`
   part1.js            Part One content (data only)
+  part2.js            Part Two content: the Knights chapter and its test so far
 tools/
   load.js             loads the libraries under Node
   validate.js         checks a chapter file: structure, FENs, every move legal; --engine adds Stockfish's view
@@ -58,17 +60,17 @@ Progress is stored per chapter under `reassess-<chapterId>-v1`, so parts never o
 
 ## Adding a part
 
-1. Copy `chapters/part1.js` to `chapters/part2.js`, change `id` to `part2` and write the modules.
-2. In `chapters/catalog.js`, add `src: 'chapters/part2.js'` to the part2 entry.
+1. Copy `chapters/part2.js` to `chapters/part3.js`, change `id` to `part3` and write the modules.
+2. In `chapters/catalog.js`, add `src: 'chapters/part3.js'` to the part3 entry.
 3. No `<script>` tag is needed: the shell loads the file from the catalog.
 4. Check it:
 
    ```bash
-   node tools/validate.js chapters/part2.js
+   node tools/validate.js chapters/part3.js
    ```
 
    ```bash
-   node tools/walkthrough.js http://localhost:8765/ part2
+   node tools/walkthrough.js http://localhost:8765/ part3
    ```
 
 The validator replays every move with chess.js, so a typo in a FEN or SAN fails here and not in front of a learner.
@@ -77,7 +79,7 @@ Before publishing a part, also ask Stockfish (depth 16, about 80 s for Part One;
 while below 16 it misjudges some book positions and raises warnings that aren't real):
 
 ```bash
-node tools/validate.js --engine chapters/part2.js
+node tools/validate.js --engine chapters/part3.js
 ```
 
 It never fails the run; it prints what to look at:
@@ -105,6 +107,7 @@ Reassess.registerChapter({
     n: 1,                           // optional: imbalance number badge
     pages: 'pp. 40–44',             // book reference shown in the panel
     test: true,                     // optional: makes the module a test (one try, scored)
+    label: 'Knights',               // optional: panel heading instead of the part label (or "Chapter test")
     steps: [ /* see below */ ]
   }]
 });
@@ -147,6 +150,7 @@ Reassess.registerChapter({
 - **line**: step through annotated moves. `lines: [{ name?, moves: ['Nf3|comment', ...] }]`; several lines become tabs.
 - **sort**: `bins: ['Static', 'Dynamic']`, `items: [['text', binIndex, 'why'], ...]`.
 - **results**: last step of a test module: score, links back to the lessons behind missed questions, retake.
+  `pass` replaces the message shown for a score of 80% or more.
 
 ## Engine feedback
 
@@ -205,5 +209,8 @@ Reassess.defineOverlay('name', game => ({ tint: { e4: 'w', d5: 'b' }, summary: '
 
 ## Notes on content
 
-Positions and moves come from the book's diagrams. Explanations are paraphrased study notes with only short quotes.
+Positions and moves come from the book's diagrams. Where the book gives a game score, the position was replayed from it;
+otherwise it was copied from the diagram. Either way it was compared square by square with the print.
+The book's RULE and PHILOSOPHY boxes appear as `<p class="rule"><b>Rule</b>…</p>` callouts.
+Explanations are paraphrased study notes with only short quotes.
 Use the app alongside the book, not instead of it.

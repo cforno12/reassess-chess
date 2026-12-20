@@ -1,7 +1,10 @@
 # Knights chapter: research and course plan
 
 Plan for the first chapter of Part Two ("Minor Pieces") of *How to Reassess Your Chess* (4th ed.):
-**"Knights / Psychopaths of the Chessboard!"**. Nothing here is built yet.
+**"Knights / Psychopaths of the Chessboard!"**.
+
+**Status: built** as `chapters/part2.js` (six lessons and the Knights test). All 28 positions are verified;
+the FENs live in that file.
 
 ## 1. Scope
 
@@ -99,38 +102,40 @@ continuation the lessons use) and the resulting position was compared square by 
 
 | Diagram | Page | To move | Source | FEN | Status |
 |---|---|---|---|---|---|
-| 20 | 31 | Black | ICC 1-minute game | to transcribe | the 63…Nf2–78…Nxc4 line must replay |
+| 20 | 31 | Black | ICC 1-minute game | in `chapters/part2.js` | copied from the diagram, verified |
 | 21 | 32 | White | Anand–Ivanchuk 2007 | `4r1k1/1br2p2/p4npP/1p2p1N1/3NP2R/P2P4/1P5P/1K1R4 w - - 0 29` | verified |
 | 22 | 33 | White | same game, after 35…Nf3 | `2b1r2k/2r2p2/p5pP/1p6/4P1NR/P2P1n2/1P3N1P/1K2R3 w - - 5 36` | verified (also as Diagram 21 + `pre` moves) |
-| 23 | 36 | White | constructed | to transcribe | |
-| 24 | 36 | not given | constructed | to transcribe | pick a side to move |
-| 25 | 37 | Black | constructed | to transcribe | |
-| 26 | 37 | White | no game given | to transcribe | |
-| 27 | 38 | not given | no game given | to transcribe | |
-| 28 | 38 | not given | no game given | to transcribe | |
-| 29 | 39 | not given | no game given | to transcribe | |
-| 30 | 39 | White | Nepomniachtchi–Brynell 2007 | to transcribe | no score in the book |
+| 23 | 36 | White | constructed | in `chapters/part2.js` | copied from the diagram, verified |
+| 24 | 36 | not given | constructed | in `chapters/part2.js` | copied from the diagram, verified |
+| 25 | 37 | Black | constructed | in `chapters/part2.js` | copied from the diagram, verified |
+| 26 | 37 | White | no game given | in `chapters/part2.js` | copied from the diagram, verified |
+| 27 | 38 | not given | no game given | in `chapters/part2.js` | copied from the diagram, verified |
+| 28 | 38 | not given | no game given | in `chapters/part2.js` | copied from the diagram, verified |
+| 29 | 39 | not given | no game given | in `chapters/part2.js` | copied from the diagram, verified |
+| 30 | 39 | White | Nepomniachtchi–Brynell 2007 | in `chapters/part2.js` | copied from the diagram, verified |
 | 31 | 40 | Black | Topalov–Ivanchuk 2008 | `r1r3k1/1pq2ppp/1n2p3/1p1pP3/3Q1P2/PP6/2P1B1PP/R3K2R b KQ - 1 19` | verified |
 | 32 | 42 | White | Roiz–Balogh 2007 | `r2qk2r/pbp1bppp/1p3n2/2n5/4P3/2N2NP1/PP3PBP/R1BQ1RK1 w kq - 1 11` | verified |
-| 33 | 44 | White | Silman–F.R. 2004 | to transcribe | no score in the book |
-| 34 | 45 | White | constructed | to transcribe | |
-| 35 | 46 | Black | constructed | to transcribe | |
-| 36 | 47 | White | constructed | to transcribe | |
+| 33 | 44 | White | Silman–F.R. 2004 | in `chapters/part2.js` | copied from the diagram, verified |
+| 34 | 45 | White | constructed | in `chapters/part2.js` | copied from the diagram, verified |
+| 35 | 46 | Black | constructed | in `chapters/part2.js` | copied from the diagram, verified |
+| 36 | 47 | White | constructed | in `chapters/part2.js` | copied from the diagram, verified |
 | 37 | 47 | White | Galkin–Romanov 2007 | `2r2qk1/1nrb1p1p/pb1p2p1/1p1Pp2n/4P3/PP1BNNPP/3BQP1K/1R3R2 w - - 9 26` | verified |
 | 38 | 48 | White | Silman–Montchalin 1985 | `r1b1nr2/4ppkp/pp1q2p1/2pPp3/P3P3/2N5/1PPQBPPP/R3R1K1 w - - 0 16` | verified |
-| 39 (T1) | 52 | White | 0404it–RR 2008 | to transcribe | |
+| 39 (T1) | 52 | White | 0404it–RR 2008 | in `chapters/part2.js` | copied from the diagram, verified |
 | 40 (T2) | 52 | Black | Szelag–Radjabov 1999 | `5rk1/1b1n2pp/p3pr2/1p1p4/3R1P2/P1N2R2/1PP1B1PP/7K b - - 2 22` | verified |
-| 41 (T3) | 52 | Black | lecture position | to transcribe | |
-| 42 (T4) | 52 | White | girl-brain–Brooklyn 2007 | to transcribe | |
-| 43 (T5) | 53 | White | Silman–Booth 1987 | to transcribe | |
+| 41 (T3) | 52 | Black | lecture position | in `chapters/part2.js` | copied from the diagram, verified |
+| 42 (T4) | 52 | White | girl-brain–Brooklyn 2007 | in `chapters/part2.js` | copied from the diagram, verified |
+| 43 (T5) | 53 | White | Silman–Booth 1987 | in `chapters/part2.js` | copied from the diagram, verified |
 | 44 (T6) | 53 | White | Benjamin–Silman 1979 | `r5k1/pp1rb1pp/3N2b1/2p1B3/5P2/1P3K2/P5PP/R2R4 w - - 4 24` | verified |
 | 45 (T7) | 53 | White | Xie Jun–Larsen 1994 | `r1b2rk1/1p1nqpbp/2p2np1/p3p3/P3P3/2NQBN1P/1PP1BPP1/R4RK1 w - a6 0 12` | verified |
 | 46 (T8) | 53 | White | Tal–Soloviev 1955 | `r1b1rnk1/1p2qpbp/p1pp1np1/4p3/2PPP1P1/1QN1BPN1/PP5P/1K1R1B1R w - - 2 13` | verified |
 | 47 (T9) | 53 | White | Fischer–Ibrahimoglu 1970 | `3rnrk1/2qn1pbp/1p4p1/2p1p3/4P3/4B1PP/1PPNQPB1/R4RK1 w - - 0 18` | verified |
 
-11 of 28 are done. The other 17 get transcribed from 200-dpi crops. Each one is then checked twice: the book's
-line from that diagram must replay legally, and a proof sheet puts the book crop beside the app's board for that FEN
-to compare by eye. The crops stay out of the repo.
+The other 17 were copied from 300-dpi crops and checked twice: the book's lines from each diagram replay legally
+(31 moves from Diagram 20, 21 from Diagram 33, 23 from Diagram 43), and a proof sheet put each book crop beside a
+board drawn from the FEN for a square-by-square comparison. The crops stay out of the repo. Diagram 24 prints no side
+to move; it's set to White, whose moves the book describes. Diagrams 27–29 print X marks on the squares the knight
+controls; the lessons show them as board marks.
 
 ### 3.2 OCR traps
 
