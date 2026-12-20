@@ -145,7 +145,8 @@ Reassess.registerChapter({
 ### Step types
 
 - **read**: an explanation. Marked done when seen.
-- **choice**: `opts: [{ x, ok, fb }]`, `multi: true` to tick several and press Check.
+- **choice**: `opts: [{ x, ok, fb }]`, `multi: true` to tick several and press Check. The options are shown in a
+  random order each time, so wrong options must be plausible and about as long as the right ones.
 - **square**: tap a square. `ok: ['d5']`, `near: { e5: 'feedback' }`, `nudge`.
 - **move**: find the move. `seq` is one entry per move to find:
   ```js
@@ -211,6 +212,9 @@ Engine helpers: `E.say(html, 'ok'|'no'|'info'|'shown', at?)`, `E.link(html, at?)
 hoverable, read in position `at`, a FEN, by default `E.S.at`: the step's position unless the step type moves it on),
 `R.movetext.span(fen, move)` / `R.movetext.lineHtml(fen, moves)` for moves the code itself knows, `E.miss()` (counts a wrong try; in a test it records the miss),
 `E.solved(ok, html)`, `E.later(fn, ms)`, `E.board`, `E.S` (per-step state, reset on every render), `E.isTest`.
+A step type with a Check button sets `E.S.unchecked = true` whenever the learner changes their answer: until the
+step is solved, Check is the main button and Continue reads "Skip →", which checks an unchecked answer instead of
+moving on.
 Then teach `tools/validate.js` what a valid step of that type looks like.
 
 ## Adding an overlay
