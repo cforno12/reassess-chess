@@ -2,7 +2,7 @@
 
 An interactive study companion for Jeremy Silman's *How to Reassess Your Chess* (4th ed.).
 Each part of the book becomes a set of short lessons on a live board, followed by a chapter test.
-Part One ("The Concept of Imbalances") is built, and so is the Knights chapter of Part Two ("Minor Pieces").
+Part One ("The Concept of Imbalances") is built, and so are the Knights and Bishops chapters of Part Two ("Minor Pieces").
 The rest of Part Two and Parts Three to Nine are listed in the picker as "coming soon".
 
 No build step. Open `index.html` through any static server:
@@ -36,7 +36,7 @@ lib/
 chapters/
   catalog.js          every part of the book; a part is playable once it has `src`
   part1.js            Part One content (data only)
-  part2.js            Part Two content: the Knights chapter and its test so far
+  part2.js            Part Two content: the Knights and Bishops chapters and their tests so far
 tools/
   load.js             loads the libraries under Node
   validate.js         checks a chapter file: structure, FENs, every move legal; --engine adds Stockfish's view
