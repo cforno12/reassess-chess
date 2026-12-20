@@ -1,0 +1,49 @@
+# Publishes the app to GitHub Pages (the gh-pages branch):
+#   • every push to main      -> the site root, https://<owner>.github.io/reassess-chess/
+#   • every open pull request -> https://<owner>.github.io/reassess-chess/pr-preview/pr-<number>/
+#     (the link is posted as a comment on the PR; the preview is removed when the PR closes)
+# Repository setting needed once: Settings → Pages → Source: "Deploy from a branch", branch gh-pages, folder / (root).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Both jobs write to gh-pages: run them one at a time, never cancel a deploy halfway.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the site files
+        run: mkdir _site && cp -r index.html lib chapters _site/ && touch _site/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: _site
+          branch: gh-pages
+          clean-exclude: pr-preview/
+
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the site files
+        if: github.event.action != 'closed'
+        run: mkdir _site && cp -r index.html lib chapters _site/
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: _site
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
