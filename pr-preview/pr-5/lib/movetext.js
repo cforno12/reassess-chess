@@ -1,6 +1,7 @@
-/* Moves in text: finds the moves a lesson's text mentions (29.h7+, …Rde8, "Nd3, Nf4 and Ne6") and works out the
-   position each one is played in, so that hovering one shows it on the board (lib/engine.js, Board.preview).
-   Chapter text stays as the book writes it: a move that can't be placed is left as plain text.
+/* Moves and squares in text: finds the moves a lesson's text mentions (29.h7+, …Rde8, "Nd3, Nf4 and Ne6") and works
+   out the position each one is played in, and the squares it names ("on c6", "the e6-knight"), so that hovering
+   one shows it on the board (lib/engine.js, Board.preview). Chapter text stays as the book writes it: a move that
+   can't be placed is left as plain text.
 
    R.movetext.context(st, tab)     the step's known positions: { spine, extra, start }
                                    spine  st.fen, each pre move, then the main line: each move-step entry's ok[0]
@@ -9,8 +10,10 @@
                                    extra  positions of wrong-move refutations and of the other line tabs
    R.movetext.link(html, ctx, at)  html with every placed move wrapped in
                                    <span class="mvref" data-fen="position before the move" data-uci="e2e4">12.e5!</span>
-                                   at: FEN of the position the text talks about
+                                   and every square in <span class="sqref" data-spot="c6">c6</span>
+                                   at: FEN of the position the text talks about (squares need no position)
    R.movetext.scan(html, ctx, at)  every move-like token and where it was placed (null: nowhere, and why), for tools
+   R.movetext.squares(html, ctx, at)   the squares html names, as link(html, ctx, at) wraps them
    R.movetext.span(fen, mv, text)  the same markup for a move the code already knows (verbose chess.js move)
    R.movetext.lineHtml(fen, moves, { num })   a whole line of known moves, numbered unless num is false
    R.movetext.texts(st)            every authored text of a step with the position the page reads it in
@@ -27,7 +30,11 @@
                           the previous move's result with the turn passed (one side's plan: "Nd3, Nf4 and Ne6");
                           the previous move's start (alternatives: "…Nb4, …Nd4 and …Rca8"); each spine position
    A bare pawn square (e5) is a move only inside a run of moves; anywhere else it's a square name ("the knight on
-   f7"). A token that touches a hyphen or an en dash is left alone ("d4-bishop", "a1–h8", "Ng4–e5–d3").
+   f7"). A move token can't touch a hyphen or an en dash ("d4-bishop", "a1–h8", "Ng4–e5–d3" are squares).
+
+   Squares: any a1–h8 standing on its own ("on c6", "c6.", "g7/h8"), or before a hyphen or an en dash ("the
+   e6-knight", "a1–h8", "c4–c5"), and each square of a route ("Nd3–f4–e6", without the piece letter). A square
+   inside a move is part of the move, linked or not ("2.b8=Q", "…g6" stay as they are).
    Move numbers are read against the FEN's fullmove field, so a FEN's number has to follow the book's.
    Classic script: it also loads under Node for tools/validate.js. */
 (function (root) {
@@ -35,7 +42,9 @@
 
   const SAN = String.raw`(?:O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][1-8](?:=[QRBN])?)[+#]?[!?]*`;
   const TOK = new RegExp(String.raw`(?<![\w–-])(?:(\d+)(\.\.\.|…|\.)\s?|(…|\.\.\.))?(${SAN})(?![\w–-])`, 'g');
-  const SKIP = '\u0001';     // stands for markup the scanner must not read through: a button, a move already wrapped
+  // A square on its own, or the first square of a route with its piece letter in front (kept out of the link).
+  const SQ = /(?<![A-Za-z0-9])(?:[KQRBN](?=[a-h][1-8][–-][a-h][1-8]))?([a-h][1-8])(?![A-Za-z0-9])/g;
+  const SKIP = '\u0001';     // stands for markup the scanner must not read through: a button, a link already made
   const INLINE = /^<\/?(?:b|i|em|strong|span|small|sup|sub|a|u|mark)\b/i;
 
   const uci = mv => mv.from + mv.to + (mv.promotion || '');
@@ -73,13 +82,13 @@
 
   /* ── reading the text ── */
   // html -> { plain, map }: the text the scanner reads, and for each of its characters the index in html (-1 for
-  // a stand-in). Inline tags read as nothing, other tags as a space, a button or a wrapped move as SKIP.
+  // a stand-in). Inline tags read as nothing, other tags as a space, a button or a link already made as SKIP.
   function flatten(html) {
     let plain = '', last = 0; const map = [];
     const text = (a, b) => { plain += html.slice(a, b); for (let i = a; i < b; i++) map.push(i); };
-    for (const m of html.matchAll(/<span class="mvref"[^>]*>[^<]*<\/span>|<button\b[\s\S]*?<\/button>|<[^>]*>/g)) {
+    for (const m of html.matchAll(/<span class="(?:mv|sq)ref"[^>]*>[^<]*<\/span>|<button\b[\s\S]*?<\/button>|<[^>]*>/g)) {
       text(last, m.index);
-      const t = m[0], fill = /^<(?:span class="mvref"|button)/.test(t) ? SKIP : INLINE.test(t) ? '' : ' ';
+      const t = m[0], fill = /^<(?:span class="(?:mv|sq)ref"|button)/.test(t) ? SKIP : INLINE.test(t) ? '' : ' ';
       if (fill) { plain += fill; map.push(-1); }
       last = m.index + t.length;
     }
@@ -88,7 +97,9 @@
   }
 
   // Every move-like token of plain text, in order, each with r = { fen0, fen1, mv } or null where it can't be placed.
+  // Without ctx the tokens are only found (so that squares inside them are known to be part of a move).
   function resolve(plain, ctx, at) {
+    ctx = ctx || { spine: [], extra: [] };
     const known = new Map();
     const remember = (f, front) => { const p = ply(f); if (!known.has(p)) known.set(p, []); known.get(p)[front ? 'unshift' : 'push'](f); };
     for (const f of ctx.spine) remember(f);
@@ -125,23 +136,40 @@
     return out;
   }
 
+  // The squares of plain text that aren't inside one of its move tokens: [{ index, text }].
+  function findSquares(plain, moves) {
+    const out = [];
+    for (const m of plain.matchAll(SQ)) {
+      const i = m.index + m[0].length - 2;
+      if (!moves.some(t => i >= t.index && i < t.index + t.text.length)) out.push({ index: i, text: m[1] });
+    }
+    return out;
+  }
+
   /* ── markup ── */
   const open = (fen, mv) => `<span class="mvref" data-fen="${esc(fen)}" data-uci="${uci(mv)}">`;
   const span = (fen, mv, text) => open(fen, mv) + esc(text == null ? mv.san : text) + '</span>';
 
   function link(html, ctx, at) {
-    if (!html || !ctx) return html || '';
+    if (!html) return '';
     html = String(html);
-    const { plain, map } = flatten(html);
+    const { plain, map } = flatten(html), moves = resolve(plain, ctx, at), wraps = [];
+    for (const t of moves) if (t.r) wraps.push({ i: t.index, n: t.text.length, open: open(t.r.fen0, t.r.mv) });
+    for (const s of findSquares(plain, moves)) wraps.push({ i: s.index, n: 2, open: `<span class="sqref" data-spot="${s.text}">` });
+    wraps.sort((x, y) => x.i - y.i);
     let out = '', last = 0;
-    for (const t of resolve(plain, ctx, at)) {
-      if (!t.r) continue;
-      const a = map[t.index], b = map[t.index + t.text.length - 1];
-      if (a < 0 || b - a !== t.text.length - 1) continue;           // the token straddles markup: leave it
-      out += html.slice(last, a) + open(t.r.fen0, t.r.mv) + html.slice(a, b + 1) + '</span>';
+    for (const w of wraps) {
+      const a = map[w.i], b = map[w.i + w.n - 1];
+      if (a < last || b - a !== w.n - 1) continue;                    // it straddles markup: leave it
+      out += html.slice(last, a) + w.open + html.slice(a, b + 1) + '</span>';
       last = b + 1;
     }
     return out + html.slice(last);
+  }
+
+  function squares(html, ctx, at) {
+    const { plain } = flatten(String(html || ''));
+    return findSquares(plain, resolve(plain, ctx, at)).map(s => s.text);
   }
 
   function scan(html, ctx, at) {
@@ -192,5 +220,5 @@
     return out;
   }
 
-  R.movetext = { context, link, scan, span, lineHtml, texts };
+  R.movetext = { context, link, scan, squares, span, lineHtml, texts };
 })(typeof window !== 'undefined' ? window : globalThis);
