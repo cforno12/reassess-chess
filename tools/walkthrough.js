@@ -45,7 +45,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if (!/\bok\b/.test(cls)) problems.push(`${at} (${st.t}): not solved: ${(await pg.textContent('#fb')).slice(0, 100)}`);
     }
     if (shots) await pg.screenshot({ path: `${shots}/${md.id}-${s + 1}.png` });
-    if (st.t !== 'results' && await pg.isEnabled('#next')) await pg.click('#next');
+    // A test can sit in the middle of a part (Part Two has one per chapter): go on past its results too.
+    if (await pg.isEnabled('#next')) await pg.click('#next');
     await sleep(60);
   }
   console.log(`progress: ${await pg.textContent('#ptext')}`);

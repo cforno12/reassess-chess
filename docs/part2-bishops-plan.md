@@ -3,7 +3,20 @@
 Plan for the second chapter of Part Two ("Minor Pieces") of *How to Reassess Your Chess* (4th ed.):
 **"Bishops / Speed Demons of the Diagonals"**.
 
-Nothing here is built yet.
+**Status: built** as six modules and the `bishops-test` module, appended after `knights-test` in `chapters/part2.js`
+(42 lesson steps and 7 tests). All 25 positions are verified: the 11 from game scores, the 13 copied from the
+diagrams (each with every book line replaying from it, and a square-by-square proof sheet), and Diagram 54,
+replayed from Diagram 53 through Silman's analysis. The six decisions in section 8 were taken as recommended.
+
+Where the build differs from section 4:
+- Lesson 1 asks why all four bishops are reasonably active (the fluid center) instead of how the e7-bishop could
+  come alive; that answer is in the first question's feedback.
+- Lesson 2's closing bridge ("active isn't enough") opens lesson 3 instead, and lesson 3's separate Diagram 54 step
+  became the comment on 12…Bc6 in the analysis tab.
+- Diagram 65 (no rooks) is its own line step, since a line's tabs share one position.
+- Test 11 counts four factors as correct; the fourth (keeping pieces on, so the bishop attacks what White's can't
+  defend) is the book's own point about opposite bishops.
+- `tools/walkthrough.js` now goes on past a test's results step, since Part Two has a test in the middle.
 
 ## 1. Scope
 
@@ -410,6 +423,8 @@ test `label`, RULE callouts, `pre`, tabs).
   text. None of it is in the book.
 
 ## 8. Decisions
+
+**Decided (2026-12-20): all six as recommended.** The user approved the build with the recommendations below.
 
 1. **Scope**: build the Bishops chapter as six lessons and its own seven-question test, appended to Part Two after
    the Knights test (recommended). Bishops vs. Knights follows in its own plan.
