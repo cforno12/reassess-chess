@@ -473,7 +473,6 @@ Reassess.registerChapter({
         'Qxe7+|(44.Qxb6 was even stronger.)',
         'Kxe7','Kg3','Ne6','Nxe6','Kxe6','f4','Bc8','f5+','Kf7','h5','Bd7','h6','Kg8','Kf4','Be8','Kg5','Kf7','h7','Kg7','h8=Q+','Kxh8','Kf6','Bxb5','Ke7','Bd3','f6','Bg6','f7','Bxf7','Kxf7|1–0.' ] } ] },
     { t: 'read', fen: D.d15, title: 'Short–Timman, Tilburg 1991',
-      marks: { h6: 'y', g7: 'y', g5: 'y', f4: 'y' },
       body: `<p>White is in complete control. He owns the d-file, which turns Black’s rooks into spectators, and his queen sits on one of Black’s weakened kingside dark squares. Black can hardly move, so White doesn’t have to fear any counterattack.</p>
 <p>Agonizing over a plan without consulting the imbalances can be frustrating. Ask the imbalance question instead: <b>“I own the kingside dark squares. What other pieces can penetrate on them?”</b></p>` },
     { t: 'move', fen: D.d15, title: 'Down the dark-square highway',
